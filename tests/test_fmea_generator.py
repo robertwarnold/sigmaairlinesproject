@@ -216,6 +216,38 @@ class FMEATests(unittest.TestCase):
         self.assertEqual(receipt["skill_sha256"], hashlib.sha256(skill.read_bytes()).hexdigest())
         self.assertEqual(receipt["completeness"], {"status": "not_required_by_v2"})
 
+    def test_v5_uses_its_own_skill_and_the_v3_array_contract(self):
+        import hashlib
+        from fmea_generator import ROOT, SKILL_FILES
+        skill = ROOT / "skill/fmea_instructions_v5.md"
+        self.assertEqual(SKILL_FILES["v5.0"], skill)
+        self.assertNotEqual(SKILL_FILES["v5.0"], SKILL_FILES["v4.0"])
+        self.assertIn("# FMEA Generator v5.0", skill.read_text(encoding="utf-8"))
+        out = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        system = out / "system.txt"
+        system.write_text("test system", encoding="utf-8")
+        result = {"text": json.dumps([VALID_ROW]), "finish_reason": "STOP", "max_output_tokens": 100}
+        with patch("fmea_generator.call_gemini", return_value=result) as call:
+            rows = generate_fmea(system, "case", version="v5.0", run=3, output_dir=out / "out")
+        self.assertEqual(call.call_args.kwargs.get("version"), "v5.0")
+        self.assertEqual(rows[0]["RPN"], 1)
+        receipt = json.loads((out / "out" / "case_v5.0_run03_execution.json").read_text(encoding="utf-8"))
+        self.assertEqual(receipt["prompt_version"], "v5.0")
+        self.assertEqual(receipt["skill_sha256"], hashlib.sha256(skill.read_bytes()).hexdigest())
+        self.assertEqual(receipt["completeness"], {"status": "not_required_by_v2"})
+
+    def test_v5_differs_from_v4_only_in_the_severity_rule(self):
+        from fmea_generator import SKILL_FILES
+
+        def body(version):
+            text = SKILL_FILES[version].read_text(encoding="utf-8").replace("\r\n", "\n")
+            return text.split("## Changelog")[0].replace(f"# FMEA Generator {version}", "# FMEA Generator")
+
+        v3, v4, v5 = body("v3.0"), body("v4.0"), body("v5.0")
+        severity = lambda text: text.split("Severity (")[1].split("Occurrence (")[0]
+        self.assertEqual(severity(v5), severity(v3))
+        self.assertEqual(v5.replace(severity(v5), ""), v4.replace(severity(v4), ""))
+
     def test_v4_request_uses_the_v3_array_schema(self):
         from google.genai import types
         client = MagicMock()

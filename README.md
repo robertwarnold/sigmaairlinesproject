@@ -340,6 +340,15 @@ judge v1.2 reads it unchanged. Select it with `-f skill_version=v4.0` (the defau
 still v2.0). The changelog is at the end of the skill. The separate inventory-audit
 condition described below is labelled `v4.0-inventory`.
 
+## Skill v5.0
+
+`skill/fmea_instructions_v5.md` is skill v5.0: v4.0 with one change. v4.0's severity
+rule is removed and v3.0's severity guidance is restored (rate the worst credible end
+effect on the whole system). Every coverage rule from v4.0 is unchanged word for word.
+The change follows the Round 3 (v4.0) results, where severity and RPN agreement fell
+below the charter goal. Select it with `-f skill_version=v5.0`. The changelog is at the
+end of the skill.
+
 ## V4 research platform and Shiny poster
 
 V4 extends the discovered remote V3 and complementary local audit work while retaining
